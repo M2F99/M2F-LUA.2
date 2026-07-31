@@ -1,0 +1,160 @@
+-- M2F LUA v4 - PRO
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+pcall(function() game.CoreGui.M2F_LUA:Destroy() end)
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "M2F_LUA"
+gui.Parent = game.CoreGui
+gui.ResetOnSpawn = false
+
+-- الايكونة
+local icon = Instance.new("ImageButton")
+icon.Name = "M2F_Icon"
+icon.Parent = gui
+icon.Size = UDim2.new(0, 50, 0, 50)
+icon.Position = UDim2.new(0, 20, 0.5, -25)
+icon.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+icon.Image = "rbxassetid://6031091002"
+icon.Draggable = true
+Instance.new("UICorner", icon).CornerRadius = UDim.new(1, 0)
+
+-- القايمة
+local frame = Instance.new("Frame")
+frame.Parent = gui
+frame.Size = UDim2.new(0, 250, 0, 320)
+frame.Position = UDim2.new(0, 80, 0.5, -160)
+frame.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+frame.Visible = false
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+
+local title = Instance.new("TextLabel")
+title.Parent = frame
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Text = "M2F LUA PRO"
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 22
+title.TextColor3 = Color3.fromRGB(0, 170, 255)
+title.BackgroundTransparency = 1
+
+icon.MouseButton1Click:Connect(function() frame.Visible = not frame.Visible end)
+
+-- المتغيرات
+local states = {Void=false, Follow=false, ESP=false, Fly=false, Speed=false}
+local target = nil
+local espBoxes = {}
+local speedVal = 50
+local flySpeed = 50
+
+local function makeBtn(text, pos)
+	local btn = Instance.new("TextButton", frame)
+	btn.Size = UDim2.new(1, -10, 0, 40)
+	btn.Position = UDim2.new(0, 5, 0, pos)
+	btn.Text = text..": OFF"
+	btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	btn.TextColor3 = Color3.white
+	btn.Font = Enum.Font.GothamBold
+	Instance.new("UICorner", btn)
+	return btn
+end
+
+local voidBtn = makeBtn("VOID SPAM", 50)
+local followBtn = makeBtn("TP FOLLOW", 95)
+local espBtn = makeBtn("ESP BOX", 140)
+local flyBtn = makeBtn("FLY", 185)
+local speedBtn = makeBtn("SPEED", 230)
+
+-- 1. VOID
+voidBtn.MouseButton1Click:Connect(function()
+	states.Void = not states.Void
+	voidBtn.Text = "VOID SPAM: "..(states.Void and "ON" or "OFF")
+	voidBtn.BackgroundColor3 = states.Void and Color3.fromRGB(200, 50, 50) or Color3.fromRGB(30, 30, 30)
+	task.spawn(function()
+		while states.Void do
+			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if hrp then hrp.CFrame = CFrame.new(math.random(-9999,9999),1000,math.random(-9999,9999)) end
+			task.wait(0.1)
+		end
+	end)
+end)
+
+-- 2. FOLLOW
+followBtn.MouseButton1Click:Connect(function()
+	states.Follow = not states.Follow
+	followBtn.Text = "TP FOLLOW: "..(states.Follow and "ON" or "OFF")
+	followBtn.BackgroundColor3 = states.Follow and Color3.fromRGB(50, 200, 100) or Color3.fromRGB(30, 30, 30)
+	if states.Follow then
+		for _,plr in ipairs(Players:GetPlayers()) do if plr ~= player then target = plr break end end
+	end
+end)
+
+-- 3. ESP
+espBtn.MouseButton1Click:Connect(function()
+	states.ESP = not states.ESP
+	espBtn.Text = "ESP BOX: "..(states.ESP and "ON" or "OFF")
+	espBtn.BackgroundColor3 = states.ESP and Color3.fromRGB(50, 120, 200) or Color3.fromRGB(30, 30, 30)
+end)
+
+-- 4. FLY
+flyBtn.MouseButton1Click:Connect(function()
+	states.Fly = not states.Fly
+	flyBtn.Text = "FLY: "..(states.Fly and "ON" or "OFF")
+	flyBtn.BackgroundColor3 = states.Fly and Color3.fromRGB(255, 170, 0) or Color3.fromRGB(30, 30, 30)
+end)
+
+-- 5. SPEED
+speedBtn.MouseButton1Click:Connect(function()
+	states.Speed = not states.Speed
+	speedBtn.Text = "SPEED: "..(states.Speed and "ON" or "OFF")
+	speedBtn.BackgroundColor3 = states.Speed and Color3.fromRGB(255, 170, 0) or Color3.fromRGB(30, 30, 30)
+end)
+
+-- اللوپ الرئيسي
+RunService.Heartbeat:Connect(function()
+	-- FOLLOW
+	if states.Follow and target and target.Character then
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then hrp.CFrame = target.Character.HumanoidRootPart.CFrame + Vector3.new(0,0,3) end
+	end
+	
+	-- ESP
+	for _,plr in ipairs(Players:GetPlayers()) do
+		if states.ESP and plr ~= player and plr.Character and not espBoxes[plr] then
+			local box = Instance.new("SelectionBox")
+			box.Adornee = plr.Character
+			box.Color3 = Color3.fromRGB(0, 170, 255)
+			box.LineThickness = 0.1
+			box.Parent = game.CoreGui
+			espBoxes[plr] = box
+		elseif not states.ESP and espBoxes[plr] then
+			espBoxes[plr]:Destroy()
+			espBoxes[plr] = nil
+		end
+	end
+	
+	-- FLY + SPEED
+	local char = player.Character
+	if char then
+		local hum = char:FindFirstChild("Humanoid")
+		if hum then
+			hum.WalkSpeed = states.Speed and speedVal or 16
+			if states.Fly then
+				local hrp = char:FindFirstChild("HumanoidRootPart")
+				if hrp then
+					local move = Vector3.new()
+					if UserInputService:IsKeyDown(Enum.KeyCode.W) then move = move + workspace.CurrentCamera.CFrame.LookVector end
+					if UserInputService:IsKeyDown(Enum.KeyCode.S) then move = move - workspace.CurrentCamera.CFrame.LookVector end
+					if UserInputService:IsKeyDown(Enum.KeyCode.A) then move = move - workspace.CurrentCamera.CFrame.RightVector end
+					if UserInputService:IsKeyDown(Enum.KeyCode.D) then move = move + workspace.CurrentCamera.CFrame.RightVector end
+					if UserInputService:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0,1,0) end
+					if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then move = move - Vector3.new(0,1,0) end
+					hrp.CFrame = hrp.CFrame + move.Unit * flySpeed * 0.1
+				end
+			end
+		end
+	end
+end)
